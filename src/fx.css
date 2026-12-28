@@ -1,0 +1,23 @@
+/* Effects styling. Owned by the juice pack: line-clear flash and board
+   shake keyframes/classes used by src/fx.ts. */
+
+@keyframes board-shake {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-3px, 2px); }
+  40%  { transform: translate(3px, -2px); }
+  60%  { transform: translate(-2px, -1px); }
+  80%  { transform: translate(2px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+
+.shake {
+  animation: board-shake 250ms linear;
+}
+
+/* Reduced motion: fx.shake() already skips adding the class, but keep the
+   guard here too in case the class ever lands without the check. */
+@media (prefers-reduced-motion: reduce) {
+  .shake {
+    animation: none;
+  }
+}

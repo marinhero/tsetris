@@ -1,8 +1,33 @@
+:root {
+  --bg: #0b1120;
+  --panel: #0f172a;
+  --panel-2: #16213a;
+  --grid: #1e293b;
+  --border: #2c3e5d;
+  --text: #e2e8f0;
+  --muted: #8aa0bf;
+  --accent: #22d3ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   align-items: center;
   display: flex;
   flex-direction: column;
+  gap: 22px;
+  margin: 0;
+  min-height: 100vh;
+  padding: 30px 14px 40px;
   touch-action: manipulation;
+
+  background:
+    radial-gradient(900px 480px at 50% -8%, #182a4d 0%, transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: 'Press Start 2P', 'Courier New', monospace;
 
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -13,11 +38,15 @@ body {
 }
 
 .title {
-  align-self: center;
-  color: red;
-  flex-grow: 1;
+  margin: 0;
+  font-size: clamp(15px, 4.2vw, 24px);
+  letter-spacing: 2px;
   text-align: center;
-  width: 100%;
+  background: linear-gradient(90deg, var(--accent), #a78bfa 55%, #f472b6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.35));
 }
 
 #board {
@@ -37,12 +66,41 @@ body {
 .right-button {
   transform: rotate(-90deg);
   -webkit-transform: rotate(-90deg);
-  -moz-transform:rotate(-90deg);
+  -moz-transform: rotate(-90deg);
+}
+
+.scoreboard {
+  margin: 0;
+  padding: 12px 18px;
+  font-size: clamp(10px, 3vw, 13px);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+#metric {
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
+}
+
+#board {
+  align-self: center;
+  height: 400px;
+  width: 200px;
+  line-height: 0;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  box-shadow:
+    0 0 26px rgba(34, 211, 238, 0.14),
+    0 14px 34px rgba(0, 0, 0, 0.55);
 }
 
 .controller {
   display: flex;
   flex-direction: column;
+  gap: 12px;
   font-size: 32px;
 
   -webkit-touch-callout: none;
@@ -53,8 +111,11 @@ body {
   user-select: none;
 }
 
-.controller > .button-row > span {
-  display: inline-block;
+.controller .button-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 
 .spacer {
@@ -64,13 +125,209 @@ body {
   touch-action: none;
 }
 
-.button-row--top,
-.button-row--bottom {
-  text-align: center;
-}
-
 @media screen and (min-width: 768px) {
   .controller {
     display: none;
   }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 10, 24, 0.72);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: overlay-fade 0.25s ease-out;
+}
+
+/* display:flex above would defeat the hidden attribute's UA display:none */
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 30px 36px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow:
+    0 0 44px rgba(34, 211, 238, 0.16),
+    0 22px 50px rgba(0, 0, 0, 0.6);
+  animation: panel-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.overlay-title {
+  margin: 0;
+  font-size: clamp(16px, 5vw, 22px);
+  letter-spacing: 2px;
+  color: #fb7185;
+  text-shadow: 0 0 16px rgba(244, 63, 94, 0.55);
+}
+
+.overlay-score {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.overlay-score span {
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
+}
+
+.overlay-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: 4px;
+  padding: 14px 24px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #06121f;
+  background: linear-gradient(180deg, #67e8f9, var(--accent));
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #0e7490, 0 0 18px rgba(34, 211, 238, 0.35);
+  transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+}
+
+.overlay-button:hover {
+  filter: brightness(1.08);
+}
+
+.overlay-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0e7490, 0 0 18px rgba(34, 211, 238, 0.35);
+}
+
+.overlay-button:focus-visible {
+  outline: 2px solid #e2e8f0;
+  outline-offset: 3px;
+}
+
+.overlay-hint {
+  margin: 0;
+  font-size: 8px;
+  color: var(--muted);
+}
+
+@keyframes overlay-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes panel-pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* HUD row: score, level, best, mute */
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.stat {
+  padding: 10px 14px;
+  font-size: 10px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.stat span {
+  color: var(--accent);
+}
+
+#mute-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+  line-height: 1;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.06s ease, border-color 0.15s ease;
+}
+
+#mute-button:hover {
+  border-color: var(--accent);
+}
+
+#mute-button:active {
+  transform: scale(0.92);
+}
+
+#mute-button:focus-visible {
+  outline: 2px solid #e2e8f0;
+  outline-offset: 3px;
+}
+
+/* Next-piece queue */
+.next-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.next-label {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.next-cell {
+  background: rgba(11, 17, 32, 0.6);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Hold slot shares the side panel with the Next queue */
+.panel-divider {
+  margin-left: 16px;
+}
+
+#hold-0 {
+  cursor: pointer;
+}
+
+/* Pause overlay title variant + record flourish */
+.overlay-title--cyan {
+  color: var(--accent);
+  text-shadow: 0 0 16px rgba(34, 211, 238, 0.55);
+}
+
+.overlay-record {
+  margin: 0;
+  font-size: 10px;
+  color: #facc15;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+  animation: record-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes record-pulse {
+  from { opacity: 0.75; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.06); }
 }

@@ -4,9 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
-    <link href="./src/style.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css?family=Press+Start+2P" rel="stylesheet">
     <link href="https://unpkg.com/nes.css@2.3.0/css/nes.min.css" rel="stylesheet" />
+    <link href="./src/style.css" rel="stylesheet" />
+    <link href="./src/crt.css" rel="stylesheet" />
+    <link href="./src/fx.css" rel="stylesheet" />
     <title>TypeScript Tetris</title>
     <link rel="shortcut icon" type="image/jpg" href="./favicon.ico"/>
 </head>
@@ -21,8 +23,24 @@
             <span>↓</span>
         </li>
         <li>Rotate with ↑</li>
+        <li>Hard drop with <span>Space</span></li>
+        <li>Hold with <span>C</span></li>
+        <li>Pause with <span>P</span> or <span>Esc</span></li>
     </ul>
-    <h1 class="scoreboard">Score: <span id="metric">0</span></h1>
+    <div class="hud">
+        <h1 class="scoreboard">Score: <span id="metric">0</span></h1>
+        <div class="stat">Level <span id="level">1</span></div>
+        <div class="stat">Best <span id="highscore">0</span></div>
+        <button type="button" id="mute-button" aria-label="Mute sound" aria-pressed="false">🔊</button>
+    </div>
+    <div class="next-panel">
+        <span class="next-label">Hold</span>
+        <canvas id="hold-0" class="next-cell" width="56" height="56"></canvas>
+        <span class="next-label panel-divider">Next</span>
+        <canvas id="next-0" class="next-cell" width="56" height="56"></canvas>
+        <canvas id="next-1" class="next-cell" width="56" height="56"></canvas>
+        <canvas id="next-2" class="next-cell" width="56" height="56"></canvas>
+    </div>
     <canvas id="board" width="200" height="400"></canvas>
     <div class="controller disable-zoom">
         <div class="button-row button-row--top">
@@ -41,6 +59,23 @@
             <span class="spacer">↑</span>
         </div>
     </div>
+    <div class="overlay" id="gameover" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
+        <div class="overlay-panel">
+            <h2 class="overlay-title" id="gameover-title">Game Over</h2>
+            <p class="overlay-score">Score: <span id="final-score">0</span></p>
+            <p class="overlay-record" id="record" hidden>New record!</p>
+            <button type="button" class="overlay-button" id="restart-button" onClick="window.location.reload()">Play Again</button>
+            <p class="overlay-hint">or press Enter</p>
+        </div>
+    </div>
+    <div class="overlay" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="overlay-panel">
+            <h2 class="overlay-title overlay-title--cyan" id="pause-title">Paused</h2>
+            <button type="button" class="overlay-button" id="resume-button">Resume</button>
+            <p class="overlay-hint">or press P</p>
+        </div>
+    </div>
+    <div class="crt-overlay" aria-hidden="true"></div>
     <script src="./dist/bundle.js"></script>
 </body>
 <!-- This project is dedicated to my grandma who loved Tetris -->
