@@ -1,42 +1,32 @@
-import * as _ from 'lodash'
+import { Board } from './board'
+import { Piece, PieceType, createPiece, shapeOf, PIECE_COLORS } from './pieces'
+import { PieceQueue } from './queue'
+import { bus } from './events'
+import { sound } from './audio'
+import { attachGestures, GameActions } from './gestures'
+import { initPauseControls, PauseTarget } from './pause'
+import { Hold } from './hold'
+import { LockDelay } from './lockdelay'
+import { dropPoints } from './drops'
 
-class Board {
-  public b: Cell[][] = []
-  public canvas = <HTMLCanvasElement>document.getElementById('board')
-  public context: CanvasRenderingContext2D = this.canvas.getContext('2d')
-  public score: number = 0
-
-  constructor(public columns: number, public rows: number) {
-    // x = COLUMNS
-    // y = ROWS
-
-    let y: number = 0
-
-    while (y < rows) {
-      let x: number = 0
-      this.b.push([])
-      while(x < columns) {
-        this.b[y].push(new Cell(false, this.context, x, y))
-        x++
-      }
-      y++
-    }
+declare global {
+  interface Window {
+    up(): void
+    down(): void
+    left(): void
+    right(): void
+    hold(): void
   }
 }
-
-  getContext() : CanvasRenderingContext2D {
-    return this.context
-  }
 
 // ---------------------------------------------------------------- state
 
 type GameState = 'running' | 'paused' | 'over'
 
-  updateScore() {
-    this.score = this.score + 10
-    let scoreboard: HTMLElement = document.getElementById('metric')
-    scoreboard.innerHTML = this.score.toString()
-  }
+let state: GameState = 'running'
+let speedMs: number = 500
+let intervalId: number = 0
+let activePiece: Piece
 
 const queue = new PieceQueue()
 const board = new Board(10, 20)
@@ -82,19 +72,12 @@ function loadHighScore(): number {
   return Number.isFinite(n) ? n : 0
 }
 
-  public rotations: Cell[][][]
-  public shape: Cell[][]
-  public currentRotation: Cell[][]
-  public rows: number
-  public columns: number
-  public onColor: string
 function drawPieceInto(canvas: HTMLCanvasElement, type: PieceType | null): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   if (!type) return
 
-    let piece = _.sample(pieces)
   const shape = shapeOf(type)
   const color = PIECE_COLORS[type]
   const rows = shape.length
@@ -102,7 +85,6 @@ function drawPieceInto(canvas: HTMLCanvasElement, type: PieceType | null): void 
   const ox = Math.floor((canvas.width - cols * NEXT_CELL) / 2)
   const oy = Math.floor((canvas.height - rows * NEXT_CELL) / 2)
 
-    let nextBase: Cell[][]
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       if (!shape[y][x]) continue
@@ -164,105 +146,24 @@ function tick(): void {
   activePiece.drawGhost()
 }
 
-  collision(currentX: number, currentY: number, rotation: Cell[][]): boolean {
-    for (let y: number = 0; y < this.rows; y++) {
-      for (let x: number = 0; x < this.columns; x++) {
-        let currentCell = rotation[x][y]
-        let emptyCell: boolean = currentCell.state == false
-
-        if (emptyCell) { continue }
-
-        let leftOverflow: boolean = currentX + x < 0
-        let bottomOverflow: boolean = currentY + y > this.board.rows - 1
-        let rightOverflow: boolean = currentX + x > this.board.columns - 1
-
-        if (rightOverflow || leftOverflow || bottomOverflow) { return true }
-
-        let positionXOfCelInBoard: number = currentX + x
-        let positionYOfCelInBoard: number = currentY + y
-
-        if (this.board.b[positionYOfCelInBoard][positionXOfCelInBoard].state) { return true }
-      }
-    }
-  }
-
-  down(): boolean {
-    if (this.collision(this.posX, this.posY + 1, this.currentRotation) && this.posY == 0) {
-      clearInterval(Game.interval);
-      if (confirm('Game over! Try again?')) {
-        window.location.reload()
-      }
-    }
-
-    if (!this.collision(this.posX, this.posY + 1, this.currentRotation)) {
-      this.posY++
-    } else {
-      return true
-    }
-    return false
-  }
-
-  left() {
-    if (!this.collision(this.posX - 1, this.posY, this.currentRotation)) {
-      this.posX--
-    }
-  }
-
-  right() {
-    if (!this.collision(this.posX + 1, this.posY, this.currentRotation)) {
-      this.posX++
-    }
-  }
-
-  lock() {
-    for (let y:number = 0; y < this.rows; y++) {
-      for (let x: number = 0; x < this.columns; x++) {
-        if (this.currentRotation[x][y].state) {
-          let c: Cell = this.board.b[this.posY + y][this.posX + x]
-          c.state = true
-          c.onColor = this.currentRotation[x][y].onColor
-        }
-      }
-    }
-    this.board.checkLines()
-    this.board.draw()
-  }
-
-  shapeGenerator(bShape: boolean[][]): Cell[][] {
-    let shape: Cell[][] = []
-    for (let y = 0; y < this.rows; y++) {
-      for (let x = 0; x < this.columns; x++) {
-        if (_.isEmpty(shape[y])) { shape[y] = [] }
-        shape[y][x] = new Cell(bShape[y][x], this.board.getContext(), x, y, this.onColor)
-      }
-    }
-    return shape
-  }
+function startInterval(): void {
+  clearInterval(intervalId)
+  intervalId = window.setInterval(tick, speedMs)
 }
 
-class BlankPiece extends Piece {
-  public shape: Cell[][]
-  public rotations: Cell[][][]
+// ---------------------------------------------------------------- actions
 
-  constructor(
-    public width: number,
-    public height: number
-  ) {
-    super(<Board> null)
-    this.shape = []
-    for (let i = 0; i < height; i++) {
-      for (let j = 0; j < width; j++) {
-        if (_.isEmpty(this.shape[i])) { this.shape[i] = [] }
-        this.shape[i].push(new Cell(false, <CanvasRenderingContext2D> null, 0, 0))
-      }
-    }
-  }
+function doRotate(): void {
+  if (state !== 'running') return
+  const before = activePiece.currentRotation
+  activePiece.undraw()
+  activePiece.rotate()
+  if (activePiece.currentRotation !== before) lockDelay.reset()
+  activePiece.draw()
+  activePiece.drawGhost()
+  bus.rotate.emit()
 }
 
-  public rotations: Cell[][][]
-  public shape: Cell[][]
-  public currentRotationIndex: number
-  public currentRotation: Cell[][]
 function doSoftDrop(): void {
   if (state !== 'running') return
   activePiece.undraw()
@@ -276,10 +177,6 @@ function doSoftDrop(): void {
   activePiece.drawGhost()
 }
 
-  public rotations: Cell[][][]
-  public shape: Cell[][]
-  public currentRotationIndex: number
-  public currentRotation: Cell[][]
 function doMove(dir: -1 | 1): void {
   if (state !== 'running') return
   // undraw() first: the piece's own cells are enabled on the board while
@@ -297,10 +194,6 @@ function doMove(dir: -1 | 1): void {
   bus.move.emit()
 }
 
-  public rotations: Cell[][][]
-  public shape: Cell[][]
-  public currentRotationIndex: number
-  public currentRotation: Cell[][]
 function doHardDrop(): void {
   if (state !== 'running') return
   activePiece.undraw()
@@ -335,10 +228,6 @@ function doHold(): void {
   sound.play('rotate')
 }
 
-  public rotations: Cell[][][]
-  public shape: Cell[][]
-  public currentRotationIndex: number
-  public currentRotation: Cell[][]
 const actions: GameActions = {
   moveLeft: () => doMove(-1),
   moveRight: () => doMove(1),
@@ -346,10 +235,6 @@ const actions: GameActions = {
   hardDrop: doHardDrop,
 }
 
-  public rotations: Cell[][][]
-  public shape: Cell[][]
-  public currentRotationIndex: number
-  public currentRotation: Cell[][]
 // ---------------------------------------------------------------- pause
 
 function showPauseOverlay(visible: boolean): void {
@@ -422,15 +307,19 @@ document.addEventListener('keydown', (event) => {
   }
   switch (event.key) {
     case 'ArrowUp':
+      event.preventDefault()
       doRotate()
       break
     case 'ArrowDown':
+      event.preventDefault()
       doSoftDrop()
       break
     case 'ArrowLeft':
+      event.preventDefault()
       doMove(-1)
       break
     case 'ArrowRight':
+      event.preventDefault()
       doMove(1)
       break
     case ' ':

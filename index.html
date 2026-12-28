@@ -17,9 +17,10 @@
     <h1 class="title">TypeScript Tetris</h1>
     <ul>
         <li class="tutorial">
-            Move around with
+            Move left/right with
             <span class="left-button">↑</span>
             <span class="right-button">↓</span>
+            and drop with
             <span>↓</span>
         </li>
         <li>Rotate with ↑</li>
@@ -45,17 +46,17 @@
     <div class="controller disable-zoom">
         <div class="button-row button-row--top">
             <span class="spacer">↑</span>
-            <span class="button up-button" onClick="up()">↑</span>
+            <button type="button" class="button up-button" aria-label="Rotate" onClick="up()">↑</button>
             <span class="spacer">↑</span>
         </div>
         <div class="button-row button-row--middle">
-            <span class="left-button" onClick="left()">↑</span>
+            <button type="button" class="left-button" aria-label="Move left" onClick="left()">↑</button>
             <span class="spacer">↑</span>
-            <span class="right-button" onClick="right()">↓</span>
+            <button type="button" class="right-button" aria-label="Move right" onClick="right()">↓</button>
         </div>
         <div class="button-row button-row--bottom">
             <span class="spacer">↑</span>
-            <span class="down-button" onClick="down()" id="down-button">↓</span>
+            <button type="button" class="down-button" aria-label="Drop" onClick="down()" id="down-button">↓</button>
             <span class="spacer">↑</span>
         </div>
     </div>

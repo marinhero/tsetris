@@ -1,16 +1,14 @@
 {
   "compilerOptions": {
-    "allowJs": true,
     "esModuleInterop": false,
     "forceConsistentCasingInFileNames": true,
-    "jsx": "react",
     "listEmittedFiles": true,
     "module": "es6",
     "noImplicitAny": true,
     "outDir": "./dist/",
     "sourceMap": true,
-    // "strict": true,
-    "target": "ES3",
-    "declaration": true
+    "strict": true,
+    "target": "ES2015",
+    "types": []
   }
 }
