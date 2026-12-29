@@ -1,5 +1,6 @@
 // Visual effects. Owned by the juice pack: lineClear flashes the cleared
-// rows on the board canvas, shake jolts the board element.
+// rows on the board canvas, shake jolts the board element, banner shows
+// announcement text (T-spins, perfect clears, easter eggs) over the board.
 // NOTE: do NOT import board.ts here — board.ts imports fx (circular).
 // We reach the board canvas through the DOM instead.
 
@@ -59,5 +60,23 @@ export const fx = {
     canvas.addEventListener('animationend', () => {
       canvas.classList.remove('shake')
     }, { once: true })
+  },
+
+  banner(text: string): void {
+    const el = document.getElementById('banner')
+    if (!el) return
+    el.textContent = text
+    // Anchor the announcement over the playfield instead of a fixed viewport
+    // percentage, so it never collides with the HUD or tutorial text.
+    const board = getBoardCanvas()
+    if (board) {
+      const rect = board.getBoundingClientRect()
+      el.style.top = `${rect.top + rect.height * 0.18}px`
+      el.style.left = `${rect.left + rect.width / 2}px`
+    }
+    // Restart the pop-in animation even when banners fire back to back.
+    el.classList.remove('banner-show')
+    void el.offsetWidth
+    el.classList.add('banner-show')
   },
 }

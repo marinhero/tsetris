@@ -1,10 +1,15 @@
 import { bus } from './events'
 import { fx } from './fx'
 import { Combo } from './combo'
+import { spinLabel, spinPoints, TSpinResult } from './tspin'
 
 // Points awarded per number of lines cleared in one checkLines call
 // (index 4 = Tetris). Multiplied by the current level.
 const POINTS: number[] = [0, 100, 300, 500, 800]
+
+// Bonus for emptying the whole board with a clear (index = lines cleared),
+// multiplied by the current level.
+const PERFECT_CLEAR: number[] = [0, 800, 1200, 1800, 2000]
 
 export class Board {
   public b: Cell[][] = []
@@ -62,6 +67,11 @@ export class Board {
     this.score += points
   }
 
+  // Longest combo streak this run (game-over stats).
+  get bestCombo(): number {
+    return this.combo.bestCombo
+  }
+
   copyFrom(ref: number) {
     for (; ref >= 1; ref--) {
       for (let x: number = 0; x < this.columns; x++) {
@@ -73,7 +83,7 @@ export class Board {
     }
   }
 
-  checkLines() {
+  checkLines(tspin: TSpinResult = 'none') {
     const cleared: number[] = []
     for (let y = 0; y < this.rows; y++) {
       let tetris: boolean = true
@@ -86,12 +96,24 @@ export class Board {
       }
     }
     this.combo.register(cleared.length)
-    if (cleared.length > 0) {
-      const count = cleared.length
+    const count = cleared.length
+
+    if (count > 0) {
       const previousLevel = this.level
-      this.score += POINTS[count] * this.level + this.combo.bonus(this.level)
+      const base = tspin === 'none' ? POINTS[count] : spinPoints(tspin, count)
+      this.score += base * this.level + this.combo.bonus(this.level)
       this.lines += count
       this.level = Math.floor(this.lines / 10) + 1
+
+      // Banners announce spins and perfect clears; both can land in one
+      // message ("T-SPIN DOUBLE + PERFECT CLEAR!").
+      const banners: string[] = []
+      if (tspin !== 'none') banners.push(spinLabel(tspin, count))
+      if (this.isBoardEmpty()) {
+        this.score += PERFECT_CLEAR[count] * this.level
+        banners.push('PERFECT CLEAR!')
+      }
+      if (banners.length > 0) fx.banner(banners.join(' + '))
 
       bus.lineclear.emit({ rows: cleared })
       fx.lineClear(cleared)
@@ -100,7 +122,20 @@ export class Board {
       if (this.level > previousLevel) {
         bus.levelup.emit({ level: this.level })
       }
+    } else if (tspin !== 'none') {
+      // A spin that cleared no line still scores and announces itself.
+      this.score += spinPoints(tspin, 0) * this.level
+      fx.banner(spinLabel(tspin, 0))
     }
+  }
+
+  private isBoardEmpty(): boolean {
+    for (let y = 0; y < this.rows; y++) {
+      for (let x = 0; x < this.columns; x++) {
+        if (this.b[y][x].state) return false
+      }
+    }
+    return true
   }
 }
 

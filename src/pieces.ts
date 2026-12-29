@@ -1,5 +1,6 @@
 import { Board, Cell } from './board'
 import { bus } from './events'
+import type { TSpinResult } from './tspin'
 
 export type PieceType = 'I' | 'O' | 'T' | 'Z' | 'L' | 'J' | 'S'
 
@@ -266,7 +267,9 @@ export class Piece {
     ctx.globalAlpha = 1
   }
 
-  lock() {
+  // `tspin` is the caller's detectTSpin() verdict for this lock; it is
+  // passed through to Board.checkLines() for scoring and the banner.
+  lock(tspin: TSpinResult = 'none') {
     for (let y: number = 0; y < this.rows; y++) {
       for (let x: number = 0; x < this.columns; x++) {
         if (this.currentRotation[x][y].state) {
@@ -276,7 +279,7 @@ export class Piece {
         }
       }
     }
-    this.board.checkLines()
+    this.board.checkLines(tspin)
     this.board.draw()
   }
 

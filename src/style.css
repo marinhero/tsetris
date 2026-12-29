@@ -1,3 +1,11 @@
+/* Registered so level-up hue changes interpolate instead of jumping;
+   browsers without @property support simply snap to the new hue. */
+@property --level-hue {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 220;
+}
+
 :root {
   --bg: #0b1120;
   --panel: #0f172a;
@@ -7,6 +15,8 @@
   --text: #e2e8f0;
   --muted: #8aa0bf;
   --accent: #22d3ee;
+  --level-hue: 220;
+  transition: --level-hue 2s ease;
 }
 
 * {
@@ -24,7 +34,7 @@ body {
   touch-action: manipulation;
 
   background:
-    radial-gradient(900px 480px at 50% -8%, #182a4d 0%, transparent 60%),
+    radial-gradient(900px 480px at 50% -8%, hsl(var(--level-hue) 52% 20%) 0%, transparent 60%),
     var(--bg);
   color: var(--text);
   font-family: 'Press Start 2P', 'Courier New', monospace;
@@ -98,7 +108,7 @@ ul {
   border: 2px solid var(--border);
   border-radius: 10px;
   box-shadow:
-    0 0 26px rgba(34, 211, 238, 0.14),
+    0 0 26px hsl(var(--level-hue) 85% 55% / 0.16),
     0 14px 34px rgba(0, 0, 0, 0.55);
 }
 
@@ -377,4 +387,31 @@ ul {
 @keyframes record-pulse {
   from { opacity: 0.75; transform: scale(1); }
   to { opacity: 1; transform: scale(1.06); }
+}
+
+/* Run stats grid on the game-over panel */
+.overlay-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(90px, 1fr));
+  gap: 12px 24px;
+  margin-top: 2px;
+}
+
+.overlay-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.overlay-stat-value {
+  font-size: 12px;
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+}
+
+.overlay-stat-label {
+  font-size: 7px;
+  letter-spacing: 1px;
+  color: var(--muted);
 }

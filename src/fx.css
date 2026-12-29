@@ -21,3 +21,70 @@
     animation: none;
   }
 }
+
+/* Announcement banner (T-spins, perfect clears, easter eggs). Above the CRT
+   dressing (z 5), below the dialogs (z 10). Driven by fx.banner(), which
+   positions it over the playfield; the fixed offsets are just a fallback. */
+#banner {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  z-index: 8;
+  pointer-events: none;
+  font-size: clamp(13px, 3.6vw, 20px);
+  letter-spacing: 2px;
+  white-space: nowrap;
+  color: var(--accent);
+  text-shadow:
+    0 0 18px rgba(34, 211, 238, 0.8),
+    0 2px 0 #06121f;
+  opacity: 0;
+}
+
+#banner.banner-show {
+  animation: banner-pop 1.6s ease-out forwards;
+}
+
+@keyframes banner-pop {
+  0%   { opacity: 0; transform: translateX(-50%) scale(0.6); }
+  12%  { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  22%  { transform: translateX(-50%) scale(1); }
+  72%  { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) scale(1); }
+}
+
+/* Rainbow mode (Konami code): the board canvas cycles hue. `animation` is a
+   single property, so shake + rainbow together needs its own rule. */
+.rainbow #board {
+  animation: board-hue 5s linear infinite;
+}
+
+.rainbow #board.shake {
+  animation:
+    board-shake 250ms linear,
+    board-hue 5s linear infinite;
+}
+
+@keyframes board-hue {
+  from { filter: hue-rotate(0deg); }
+  to   { filter: hue-rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #banner.banner-show {
+    animation: banner-fade 1.6s ease-out forwards;
+  }
+
+  .rainbow #board,
+  .rainbow #board.shake {
+    animation: none;
+    filter: hue-rotate(180deg);
+  }
+}
+
+@keyframes banner-fade {
+  0%   { opacity: 0; transform: translateX(-50%); }
+  12%  { opacity: 1; transform: translateX(-50%); }
+  72%  { opacity: 1; transform: translateX(-50%); }
+  100% { opacity: 0; transform: translateX(-50%); }
+}

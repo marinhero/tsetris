@@ -8,6 +8,10 @@ import { initPauseControls, PauseTarget } from './pause'
 import { Hold } from './hold'
 import { LockDelay } from './lockdelay'
 import { dropPoints } from './drops'
+import { fx } from './fx'
+import { detectTSpin } from './tspin'
+import { attachKonami } from './konami'
+import { RunStats } from './stats'
 
 declare global {
   interface Window {
@@ -27,11 +31,17 @@ let state: GameState = 'running'
 let speedMs: number = 500
 let intervalId: number = 0
 let activePiece: Piece
+// Whether the piece's last successful action was a rotation. The T-spin
+// rule requires the placement to be satisfied by a spin, so every move,
+// gravity step, drop and hold clears this flag; only a successful rotate
+// sets it.
+let lastActionWasRotation: boolean = false
 
 const queue = new PieceQueue()
 const board = new Board(10, 20)
 const hold = new Hold()
 const lockDelay = new LockDelay()
+const stats = new RunStats()
 board.draw()
 
 // ---------------------------------------------------------------- DOM refs
@@ -41,6 +51,10 @@ const levelEl = document.getElementById('level')
 const highScoreEl = document.getElementById('highscore')
 const finalScoreEl = document.getElementById('final-score')
 const recordEl = document.getElementById('record')
+const statPiecesEl = document.getElementById('stat-pieces')
+const statPpmEl = document.getElementById('stat-ppm')
+const statComboEl = document.getElementById('stat-combo')
+const statTetrisesEl = document.getElementById('stat-tetrises')
 const nextCanvases: (HTMLCanvasElement | null)[] = [
   document.querySelector<HTMLCanvasElement>('#next-0'),
   document.querySelector<HTMLCanvasElement>('#next-1'),
@@ -122,8 +136,13 @@ function hudNext(): void {
 // ---------------------------------------------------------------- loop
 
 function lockAndSpawn(): void {
-  activePiece.lock()
+  // Both callers (tick, doHardDrop) undraw the piece before locking, so the
+  // board holds only locked cells — exactly what detectTSpin() reads.
+  const tspin = detectTSpin(board, activePiece, lastActionWasRotation)
+  activePiece.lock(tspin)
+  stats.pieces++
   bus.lock.emit()
+  lastActionWasRotation = false
   activePiece = createPiece(queue.next(), board)
   hold.resetUsed()
   lockDelay.reset()
@@ -140,6 +159,8 @@ function tick(): void {
       lockAndSpawn()
     }
   } else {
+    // Gravity moved the piece down: its last action is no longer a rotate.
+    lastActionWasRotation = false
     lockDelay.update(false, performance.now())
   }
   activePiece.draw()
@@ -158,7 +179,10 @@ function doRotate(): void {
   const before = activePiece.currentRotation
   activePiece.undraw()
   activePiece.rotate()
-  if (activePiece.currentRotation !== before) lockDelay.reset()
+  if (activePiece.currentRotation !== before) {
+    lockDelay.reset()
+    lastActionWasRotation = true
+  }
   activePiece.draw()
   activePiece.drawGhost()
   bus.rotate.emit()
@@ -170,6 +194,7 @@ function doSoftDrop(): void {
   if (!activePiece.down()) {
     // Moved down one cell: award soft-drop points. Locking when grounded is
     // handled by the tick's lock delay, not here.
+    lastActionWasRotation = false
     board.addPoints(dropPoints('soft', 1))
     setScore(board.score)
   }
@@ -187,6 +212,7 @@ function doMove(dir: -1 | 1): void {
   if (!blocked) {
     if (dir < 0) activePiece.left()
     else activePiece.right()
+    lastActionWasRotation = false
     lockDelay.reset()
   }
   activePiece.draw()
@@ -201,6 +227,9 @@ function doHardDrop(): void {
   board.addPoints(dropPoints('hard', rows))
   setScore(board.score)
   bus.harddrop.emit()
+  fx.shake()
+  // The drop is the piece's last action: no spin credit afterwards.
+  lastActionWasRotation = false
   if (activePiece.down()) {
     lockAndSpawn()
   }
@@ -221,6 +250,7 @@ function doHold(): void {
     activePiece = createPiece(queue.next(), board)
   }
   lockDelay.reset()
+  lastActionWasRotation = false
   hudNext()
   renderHold()
   activePiece.draw()
@@ -279,6 +309,10 @@ function handleGameOver(score: number): void {
 
   if (finalScoreEl) finalScoreEl.textContent = score.toString()
   if (recordEl) recordEl.hidden = !isRecord
+  if (statPiecesEl) statPiecesEl.textContent = stats.pieces.toString()
+  if (statPpmEl) statPpmEl.textContent = stats.piecesPerMinute().toFixed(1)
+  if (statComboEl) statComboEl.textContent = `×${board.bestCombo}`
+  if (statTetrisesEl) statTetrisesEl.textContent = stats.tetrises.toString()
   const overlay = document.getElementById('gameover')
   if (overlay) overlay.hidden = false
   const restart = document.getElementById('restart-button')
@@ -288,10 +322,19 @@ function handleGameOver(score: number): void {
 // ---------------------------------------------------------------- subscriptions
 
 bus.gameover.on((payload) => handleGameOver(payload.score))
-bus.lineclear.on(() => setScore(board.score))
+bus.lineclear.on((payload) => {
+  setScore(board.score)
+  if (payload.rows.length === 4) stats.tetrises++
+})
 bus.levelup.on((payload) => {
   setLevel(payload.level)
   speedMs = Math.max(80, 500 - (payload.level - 1) * 40)
+  // Level hue shift: page glow and board halo rotate 26° per level. The
+  // registered custom property interpolates smoothly (see style.css).
+  document.documentElement.style.setProperty(
+    '--level-hue',
+    String((220 + (payload.level - 1) * 26) % 360),
+  )
   startInterval()
 })
 
@@ -392,5 +435,12 @@ window.addEventListener('pointerdown', initAudioOnce)
 
 attachGestures(board.canvas, actions)
 initPauseControls(pauseTarget)
+
+// Konami code (↑↑↓↓←→←→ B A): rainbow mode. The hue-spin animation and its
+// reduced-motion fallback live in fx.css.
+attachKonami(() => {
+  const rainbowOn = document.documentElement.classList.toggle('rainbow')
+  fx.banner(rainbowOn ? 'RAINBOW MODE!' : 'RAINBOW OFF')
+})
 
 startInterval()

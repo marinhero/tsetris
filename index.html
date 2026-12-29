@@ -60,11 +60,18 @@
             <span class="spacer">↑</span>
         </div>
     </div>
+    <div id="banner" aria-hidden="true"></div>
     <div class="overlay" id="gameover" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
         <div class="overlay-panel">
             <h2 class="overlay-title" id="gameover-title">Game Over</h2>
             <p class="overlay-score">Score: <span id="final-score">0</span></p>
             <p class="overlay-record" id="record" hidden>New record!</p>
+            <div class="overlay-stats">
+                <div class="overlay-stat"><span class="overlay-stat-value" id="stat-pieces">0</span><span class="overlay-stat-label">Pieces</span></div>
+                <div class="overlay-stat"><span class="overlay-stat-value" id="stat-ppm">0.0</span><span class="overlay-stat-label">Pieces/min</span></div>
+                <div class="overlay-stat"><span class="overlay-stat-value" id="stat-combo">×0</span><span class="overlay-stat-label">Best combo</span></div>
+                <div class="overlay-stat"><span class="overlay-stat-value" id="stat-tetrises">0</span><span class="overlay-stat-label">Tetrises</span></div>
+            </div>
             <button type="button" class="overlay-button" id="restart-button" onClick="window.location.reload()">Play Again</button>
             <p class="overlay-hint">or press Enter</p>
         </div>

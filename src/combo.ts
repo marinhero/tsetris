@@ -17,13 +17,21 @@ export class Combo {
   // 0 means no active combo.
   private streakCount: number = 0
 
+  // Longest streak reached this run (shown in the game-over stats).
+  private bestStreak: number = 0
+
   // Call once per piece lock with the number of lines that lock cleared.
   register(linesCleared: number): void {
     this.streakCount = linesCleared >= 1 ? this.streakCount + 1 : 0
+    if (this.streakCount > this.bestStreak) this.bestStreak = this.streakCount
   }
 
   get streak(): number {
     return this.streakCount
+  }
+
+  get bestCombo(): number {
+    return this.bestStreak
   }
 
   // Bonus points for the CURRENT lock. Call AFTER register() for that lock:
